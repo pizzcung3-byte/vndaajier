@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vndaa Cpanel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #080d14; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0d1520; }
+    ::-webkit-scrollbar-thumb { background: #5ecefc; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel untuk JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+
+// ============================================================
+// API CONFIG — ganti dengan URL Render kamu setelah deploy
+// ============================================================
+const API_URL = "GANTI_URL_RENDER_KAMU";
+
+const api = {
+  login:          (body) => fetch(`${API_URL}/api/login`,           { method:"POST",  headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) }).then(r=>r.json()),
+  register:       (body) => fetch(`${API_URL}/api/register`,        { method:"POST",  headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) }).then(r=>r.json()),
+  getAccounts:    ()     => fetch(`${API_URL}/api/accounts`).then(r=>r.json()),
+  updateAccount:  (id,b) => fetch(`${API_URL}/api/accounts/${id}`,  { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b) }).then(r=>r.json()),
+  getPanels:      (uid)  => fetch(`${API_URL}/api/panels?userId=${uid}`).then(r=>r.json()),
+  createPanel:    (body) => fetch(`${API_URL}/api/panels`,          { method:"POST",  headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) }).then(r=>r.json()),
+  updatePanel:    (id,b) => fetch(`${API_URL}/api/panels/${id}`,    { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b) }).then(r=>r.json()),
+  deletePanel:    (id)   => fetch(`${API_URL}/api/panels/${id}`,    { method:"DELETE" }).then(r=>r.json()),
+  updateProfile:  (id,b) => fetch(`${API_URL}/api/profile/${id}`,   { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b) }).then(r=>r.json()),
+};
+
+const APP_NAME = "Vndaa Cpanel";
+const APP_VERSION = "V1.0";
+
+// ============================================================
+// THEME — biru muda
+// ============================================================
+const C = {
+  accent:   "#5ecefc",      // biru muda cerah
+  accent2:  "#22b0f0",      // biru muda ke-2
+  accentDim:"rgba(94,206,252,0.18)",
+  accentBorder:"rgba(94,206,252,0.35)",
+  bg:       "#080d14",
+  card:     "#0d1520",
+  card2:    "#111b27",
+  border:   "#152030",
+  border2:  "#1a2a3a",
+  text:     "#e8f4ff",
+  muted:    "#5a7a9a",
+  muted2:   "#2a3d52",
+  font:     "'Space Mono',monospace",
+};
+
+// ============================================================
+// ROLES
+// ============================================================
+const ROLES = [
+  { id:"owner",        label:"★ Owner",         icon:"★", color:"#FFD700", bg:"rgba(255,215,0,0.15)" },
+  { id:"supreme_owner",label:"★ Supreme Owner", icon:"★", color:"#FFD700", bg:"rgba(255,215,0,0.15)" },
+  { id:"admin",        label:"◈ Admin",          icon:"◈", color:"#38bdf8", bg:"rgba(56,189,248,0.15)" },
+  { id:"supreme_ceo",  label:"◈ Supreme CEO",    icon:"◈", color:"#38bdf8", bg:"rgba(56,189,248,0.15)" },
+  { id:"ceo",          label:"◈ CEO",            icon:"◈", color:"#38bdf8", bg:"rgba(56,189,248,0.15)" },
+  { id:"developer",    label:"◆ Developer",      icon:"◆", color:"#7dd3fc", bg:"rgba(125,211,252,0.15)" },
+  { id:"staf_owner",   label:"◇ Staf Owner",     icon:"◇", color:"#a78bfa", bg:"rgba(167,139,250,0.15)" },
+  { id:"tangan_kanan", label:"◇ Tangan Kanan",   icon:"◇", color:"#a78bfa", bg:"rgba(167,139,250,0.15)" },
+  { id:"partner",      label:"○ Partner",        icon:"○", color:"#34d399", bg:"rgba(52,211,153,0.15)" },
+  { id:"partner_toko", label:"○ Partner Toko",   icon:"○", color:"#34d399", bg:"rgba(52,211,153,0.15)" },
+  { id:"reseller_vps", label:"▷ Reseller VPS",   icon:"▷", color:"#4ade80", bg:"rgba(74,222,128,0.15)" },
+  { id:"reseller",     label:"▷ Reseller",       icon:"▷", color:"#4ade80", bg:"rgba(74,222,128,0.15)" },
+  { id:"private",      label:"▪ Private",        icon:"▪", color:"#fbbf24", bg:"rgba(251,191,36,0.15)" },
+  { id:"tierss",       label:"▪ Tierss",         icon:"▪", color:"#fbbf24", bg:"rgba(251,191,36,0.15)" },
+  { id:"asisten_vvip", label:"▫ Asisten VVIP",   icon:"▫", color:"#f9a8d4", bg:"rgba(249,168,212,0.15)" },
+  { id:"mgr_vip",      label:"▫ Mgr VIP",        icon:"▫", color:"#f9a8d4", bg:"rgba(249,168,212,0.15)" },
+  { id:"mgr_svip",     label:"▫ Mgr SVIP",       icon:"▫", color:"#f9a8d4", bg:"rgba(249,168,212,0.15)" },
+  { id:"mgr_vvip",     label:"▫ Mgr VVIP",       icon:"▫", color:"#f9a8d4", bg:"rgba(249,168,212,0.15)" },
+  { id:"mgr_svvip",    label:"▫ Mgr SVVIP",      icon:"▫", color:"#f9a8d4", bg:"rgba(249,168,212,0.15)" },
+  { id:"premium",      label:"· Premium",        icon:"·", color:"#94a3b8", bg:"rgba(148,163,184,0.15)" },
+  { id:"vip",          label:"· VIP",            icon:"·", color:"#94a3b8", bg:"rgba(148,163,184,0.15)" },
+  { id:"vvip",         label:"· VVIP",           icon:"·", color:"#94a3b8", bg:"rgba(148,163,184,0.15)" },
+];
+
+const getRoleInfo = (roleId) => {
+  if (!roleId) return { id:"unknown", label:"· Unknown", icon:"·", color:"#94a3b8", bg:"rgba(148,163,184,0.15)" };
+  const found = ROLES.find(r => r.id === roleId);
+  if (found) return found;
+  const byLabel = ROLES.find(r => r.label.toLowerCase() === roleId.toLowerCase());
+  if (byLabel) return byLabel;
+  return { id: roleId, label: roleId, icon:"·", color:"#38bdf8", bg:"rgba(56,189,248,0.15)" };
+};
+
+const SERVER = { name:"Server 1 — Jakarta (Vndaa Private)", status:"online", panels:12, users:18 };
+const RAM_OPTIONS  = ["256MB","512MB","1GB","2GB","4GB"];
+const CPU_OPTIONS  = ["10%","20%","40%","60%","80%","100%"];
+const TYPE_OPTIONS = ["Node.js","Python","Bun","Deno"];
+
+const avatarColor = (name) => {
+  const c = ["#0ea5e9","#0284c7","#0369a1","#38bdf8","#7dd3fc","#0891b2","#06b6d4"];
+  return c[(name||"A").charCodeAt(0) % c.length];
+};
+const formatTime = () => {
+  const n = new Date();
+  return `${String(n.getHours()).padStart(2,"0")}.${String(n.getMinutes()).padStart(2,"0")}.${String(n.getSeconds()).padStart(2,"0")}`;
+};
+const formatDate = () => {
+  const days = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const n = new Date();
+  return `${days[n.getDay()]}, ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()}`;
+};
+
+// font import di <head>
+const injectFont = () => {
+  const old = document.getElementById("vndaa-font");
+  const oldS = document.getElementById("vndaa-font-style");
+  if (old) old.remove();
+  if (oldS) oldS.remove();
+  const l = document.createElement("link");
+  l.id = "vndaa-font";
+  l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Space+Mono:wght@400;700&display=swap";
+  document.head.appendChild(l);
+  const s = document.createElement("style");
+  s.id = "vndaa-font-style";
+  s.textContent = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Space+Mono:wght@400;700&display=swap');*,*::before,*::after{font-family:'Space Mono',monospace!important;font-weight:400!important;-webkit-font-smoothing:antialiased;}h1,h2,h3,h4,button{font-family:'Playfair Display',serif!important;font-weight:900!important;letter-spacing:0.01em!important;}input,textarea,select{font-family:'Space Mono',monospace!important;font-weight:400!important;}`;
+  document.head.appendChild(s);
+};
+
+// ============================================================
+// LIVE TICKER
+// ============================================================
+const LIVE_LOGS = ["vnda deploy server baru","admin restart server","reseller01 tambah kuota","bot_music123 online","jhonaley membuat panel","CEO approve akun baru"];
+const LiveTicker = () => {
+  const [idx, setIdx] = useState(0);
+  useEffect(()=>{ const t=setInterval(()=>setIdx(i=>(i+1)%LIVE_LOGS.length),3000); return()=>clearInterval(t); },[]);
+  return (
+    <div style={{background:C.bg,borderBottom:`1px solid ${C.border}`,padding:"7px 16px",display:"flex",alignItems:"center",gap:8,overflowX:"hidden"}}>
+      <span style={{background:C.accent,color:"#000",borderRadius:6,padding:"2px 7px",fontSize:10,whiteSpace:"nowrap"}}>● LIVE</span>
+      <span style={{color:C.muted,fontSize:11,whiteSpace:"nowrap"}}>— admin · baru saja</span>
+      <span style={{color:C.muted2,margin:"0 4px"}}>•</span>
+      <span style={{color:C.muted,fontSize:11,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>⬜ {LIVE_LOGS[idx]}</span>
+    </div>
+  );
+};
+
+// ============================================================
+// LOGIN PAGE — no modal
+// ============================================================
+const LoginPage = ({ accounts, setAccounts, onLogin }) => {
+  useEffect(()=>injectFont(),[]);
+  const [tab,        setTab]        = useState("login");
+  const [email,      setEmail]      = useState("");
+  const [password,   setPassword]   = useState("");
+  const [showPass,   setShowPass]   = useState(false);
+  const [loading,    setLoading]    = useState(false);
+  const [error,      setError]      = useState("");
+
+  const [step,        setStep]        = useState(1);
+  const [roleInput,   setRoleInput]   = useState("");
+  const [roleSuggest, setRoleSuggest] = useState([]);
+  const [regTgId,     setRegTgId]     = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [regEmail,    setRegEmail]    = useState("");
+  const [regPass,     setRegPass]     = useState("");
+  const [regName,     setRegName]     = useState("");
+
+  const handleRoleInput = (val) => {
+    setRoleInput(val);
+    if (val.length < 1) { setRoleSuggest([]); return; }
+    const q = val.toLowerCase();
+    setRoleSuggest(ROLES.filter(r => r.label.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)).slice(0,5));
+  };
+
+  const handleLogin = () => {
+    setError("");
+    if (!email||!password) { setError("Email dan password wajib diisi!"); return; }
+    setLoading(true);
+    setTimeout(()=>{
+      const acc = initialAccounts.find(a=>a.email===email&&a.password===password);
+      if (acc) {
+        if (acc.status==="pending") { setError("Akun menunggu persetujuan owner!"); setLoading(false); return; }
+        if (acc.status==="rejected") { setError("Akun ditolak. Hubungi owner."); setLoading(false); return; }
+        onLogin(acc);
+      } else { setError("Email atau password salah!"); setLoading(false); }
+    },800);
+  };
+
+  const handleRegister = () => {
+    setError("");
+    if (!regName||!regEmail||!regPass||!regTgId||!regUsername) { setError("Semua field wajib diisi!"); return; }
+    if (regPass.length<6) { setError("Password minimal 6 karakter!"); return; }
+    setLoading(true);
+    setTimeout(()=>{ setLoading(false); setStep(3); },800);
+  };
+
+  const resetReg = () => {
+    setTab("login"); setError(""); setStep(1);
+    setRoleInput(""); setRoleSuggest([]);
+    setRegTgId(""); setRegUsername(""); setRegEmail(""); setRegPass(""); setRegName("");
+  };
+
+  const Inp = ({icon,type,val,set,ph,extra}) => (
+    <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"12px 14px"}}>
+      <span style={{color:C.muted,fontSize:15}}>{icon}</span>
+      <input type={type||"text"} placeholder={ph} value={val} onChange={e=>set(e.target.value)}
+        style={{background:"transparent",border:"none",outline:"none",color:C.text,fontSize:14,flex:1}} />
+      {extra}
+    </div>
+  );
+
+  return (
+    <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:C.font,padding:20}}>
+
+      {/* Logo */}
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:24}}>
+        <div style={{background:`linear-gradient(135deg,${C.accent},${C.accent2})`,borderRadius:16,width:54,height:54,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,boxShadow:`0 4px 20px rgba(56,189,248,0.35)`}}>⚙️</div>
+        <div>
+          <div style={{color:C.text,fontSize:20}}>{APP_NAME}</div>
+          <div style={{color:C.muted,fontSize:12}}>{APP_VERSION} Stable</div>
+        </div>
+      </div>
+
+      <div style={{background:C.card,borderRadius:20,padding:"24px 20px",width:"100%",maxWidth:440,border:`1px solid ${C.border}`,boxShadow:"0 8px 40px rgba(0,0,0,0.6)"}}>
+        {/* Tabs */}
+        <div style={{display:"flex",background:C.bg,borderRadius:12,padding:4,marginBottom:22,gap:4}}>
+          {[["login","🔑 Masuk"],["register","📝 Daftar"]].map(([t,lb])=>(
+            <button key={t} onClick={()=>{setTab(t);setError("");setStep(1);}}
+              style={{flex:1,padding:"9px",border:"none",borderRadius:10,cursor:"pointer",fontSize:13,background:tab===t?`linear-gradient(90deg,${C.accent},${C.accent2})`:"transparent",color:tab===t?"#000":C.muted,transition:"all 0.2s"}}>{lb}</button>
+          ))}
+        </div>
+
+        {/* LOGIN */}
+        {tab==="login" && <>
+          <h1 style={{color:C.text,fontSize:20,textAlign:"center",marginBottom:4}}>Selamat Datang</h1>
+          <p style={{color:C.muted,fontSize:12,textAlign:"center",marginBottom:20}}>Masuk untuk mengelola panel bot Anda</p>
+          <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:6}}>Email</label>
+          <div style={{marginBottom:14}}><Inp icon="✉" type="email" val={email} set={setEmail} ph="nama@email.com" /></div>
+          <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:6}}>Password</label>
+          <div style={{marginBottom:16}}>
+            <Inp icon="🔒" type={showPass?"text":"password"} val={password} set={setPassword} ph="••••••••"
+              extra={<button onClick={()=>setShowPass(!showPass)} style={{background:"none",border:"none",color:C.muted,cursor:"pointer",fontSize:15}}>{showPass?"🙈":"👁️"}</button>} />
+          </div>
+          {error && <div style={{background:"rgba(56,189,248,0.08)",border:`1px solid ${C.accentBorder}`,borderRadius:8,padding:"8px 12px",color:C.accent,fontSize:12,marginBottom:14}}>❌ {error}</div>}
+          <button onClick={handleLogin} disabled={loading}
+            style={{width:"100%",background:loading?C.card2:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:loading?C.muted:"#000",borderRadius:12,padding:"13px",fontSize:15,cursor:"pointer"}}>
+            {loading?"⏳ Memproses...":"→ Masuk"}
+          </button>
+          <div style={{background:"rgba(56,189,248,0.06)",border:`1px solid rgba(56,189,248,0.15)`,borderRadius:10,padding:"10px 14px",marginTop:14}}>
+            <p style={{color:C.accent,fontSize:11,marginBottom:2}}>🤖 Info Akun Owner</p>
+            <p style={{color:C.muted,fontSize:11}}>Akun <span style={{color:"#FFD700"}}>Owner / Supreme Owner</span> hanya bisa dibuat via <span style={{color:C.accent}}>bot Telegram</span> menggunakan bot token + owner ID.</p>
+          </div>
+        </>}
+
+        {/* REGISTER */}
+        {tab==="register" && <>
+          {step===1 && <>
+            <h1 style={{color:C.text,fontSize:18,textAlign:"center",marginBottom:4}}>Pilih Role</h1>
+            <p style={{color:C.muted,fontSize:12,textAlign:"center",marginBottom:16}}>Ketik role kamu atau pilih dari saran</p>
+            <div style={{position:"relative",marginBottom:8}}>
+              <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${roleInput?C.accent:C.border2}`,borderRadius:10,padding:"12px 14px"}}>
+                <span style={{color:C.accent,fontSize:15}}>🎭</span>
+                <input placeholder="Contoh: Reseller, Admin, CEO..."
+                  value={roleInput} onChange={e=>handleRoleInput(e.target.value)}
+                  style={{background:"transparent",border:"none",outline:"none",color:C.text,fontSize:14,flex:1}} />
+                {roleInput && <button onClick={()=>{setRoleInput("");setRoleSuggest([]);}} style={{background:"none",border:"none",color:C.muted,cursor:"pointer",fontSize:14}}>✕</button>}
+              </div>
+              {roleSuggest.length>0 && (
+                <div style={{position:"absolute",top:"100%",left:0,right:0,background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,zIndex:50,overflow:"hidden",marginTop:4}}>
+                  {roleSuggest.map(r=>(
+                    <button key={r.id} onClick={()=>{setRoleInput(r.label);setRoleSuggest([]);}}
+                      style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 14px",border:"none",background:"transparent",cursor:"pointer",textAlign:"left",borderBottom:`1px solid ${C.border}`}}>
+                      <span style={{color:r.color,fontSize:16,width:22,textAlign:"center"}}>{r.icon}</span>
+                      <span style={{color:C.text,fontSize:13}}>{r.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {roleInput && (()=>{
+              const ri = getRoleInfo(roleInput);
+              return (
+                <div style={{background:ri.bg,border:`1px solid ${ri.color}40`,borderRadius:10,padding:"10px 14px",marginBottom:14,display:"flex",alignItems:"center",gap:10}}>
+                  <span style={{color:ri.color,fontSize:20}}>{ri.icon}</span>
+                  <div><div style={{color:ri.color,fontSize:13}}>{ri.label||roleInput}</div><div style={{color:C.muted,fontSize:11}}>Role yang akan diajukan</div></div>
+                  <span style={{marginLeft:"auto",color:ri.color,fontSize:16}}>✓</span>
+                </div>
+              );
+            })()}
+            <div style={{background:C.card2,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",marginBottom:14,maxHeight:160,overflowY:"auto"}}>
+              <p style={{color:C.muted,fontSize:10,marginBottom:8,textTransform:"uppercase",letterSpacing:1}}>Role tersedia:</p>
+              {ROLES.map(r=>(
+                <button key={r.id} onClick={()=>{setRoleInput(r.label);setRoleSuggest([]);}}
+                  style={{display:"inline-flex",alignItems:"center",gap:4,background:"transparent",border:`1px solid ${r.color}30`,borderRadius:6,padding:"3px 8px",marginRight:5,marginBottom:5,cursor:"pointer",color:r.color,fontSize:11}}>
+                  {r.icon} {r.label}
+                </button>
+              ))}
+            </div>
+            <button onClick={()=>{ if(!roleInput.trim())return; setStep(2); }} disabled={!roleInput.trim()}
+              style={{width:"100%",background:roleInput.trim()?`linear-gradient(90deg,${C.accent},${C.accent2})`:C.card2,border:"none",color:roleInput.trim()?"#000":C.muted,borderRadius:12,padding:"13px",fontSize:14,cursor:"pointer"}}>
+              Lanjut → Isi Data
+            </button>
+          </>}
+
+          {step===2 && <>
+            {(()=>{
+              const ri = getRoleInfo(roleInput);
+              return (
+                <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${ri.color}30`,borderRadius:10,padding:"10px 14px",marginBottom:16}}>
+                  <span style={{color:ri.color,fontSize:18}}>{ri.icon}</span>
+                  <div style={{flex:1}}>
+                    <div style={{color:ri.color,fontSize:12}}>Role: {roleInput}</div>
+                    <button onClick={()=>setStep(1)} style={{background:"none",border:"none",color:C.muted,fontSize:11,cursor:"pointer",padding:0,marginTop:2}}>← Ganti Role</button>
+                  </div>
+                </div>
+              );
+            })()}
+            <h1 style={{color:C.text,fontSize:17,marginBottom:4}}>📋 Data Akun</h1>
+            <p style={{color:C.muted,fontSize:12,marginBottom:14}}>Isi data lengkap untuk dikirim ke owner via bot Telegram</p>
+            {[
+              {label:"Nama Lengkap",      val:regName,     set:setRegName,     ph:"Nama kamu",           icon:"👤", type:"text"},
+              {label:"ID Telegram",       val:regTgId,     set:setRegTgId,     ph:"Contoh: 8884293612",  icon:"🆔", type:"text"},
+              {label:"Username Telegram", val:regUsername, set:setRegUsername, ph:"@username",            icon:"🔗", type:"text"},
+              {label:"Email",             val:regEmail,    set:setRegEmail,    ph:"nama@email.com",       icon:"✉", type:"email"},
+              {label:"Password (min. 6)", val:regPass,     set:setRegPass,     ph:"••••••••",             icon:"🔒", type:"password"},
+            ].map(f=>(
+              <div key={f.label} style={{marginBottom:12}}>
+                <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>{f.label}</label>
+                <Inp icon={f.icon} type={f.type} val={f.val} set={f.set} ph={f.ph} />
+              </div>
+            ))}
+            {error && <div style={{background:"rgba(56,189,248,0.08)",border:`1px solid ${C.accentBorder}`,borderRadius:8,padding:"8px 12px",color:C.accent,fontSize:12,marginBottom:12}}>❌ {error}</div>}
+            <div style={{background:"rgba(56,189,248,0.06)",border:`1px solid rgba(56,189,248,0.15)`,borderRadius:10,padding:"10px 14px",marginBottom:14}}>
+              <p style={{color:C.accent,fontSize:11,marginBottom:2}}>🤖 Perlu Persetujuan via Bot</p>
+              <p style={{color:C.muted,fontSize:11}}>Notifikasi dikirim ke owner/admin via <span style={{color:C.accent}}>bot Telegram</span>. Akun aktif setelah di-approve & dikonfirmasi.</p>
+            </div>
+            <button onClick={handleRegister} disabled={loading}
+              style={{width:"100%",background:loading?C.card2:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:loading?C.muted:"#000",borderRadius:12,padding:"13px",fontSize:14,cursor:"pointer"}}>
+              {loading?"⏳ Mendaftarkan...":"📨 Kirim Permintaan Akun"}
+            </button>
+          </>}
+
+          {step===3 && <>
+            <div style={{textAlign:"center",padding:"20px 0"}}>
+              <div style={{fontSize:52,marginBottom:14}}>📨</div>
+              <p style={{color:C.accent,fontSize:17,marginBottom:10}}>Permintaan Terkirim!</p>
+              <div style={{background:C.card2,border:`1px solid ${C.border2}`,borderRadius:12,padding:16,textAlign:"left",marginBottom:16}}>
+                <p style={{color:C.accent,fontSize:11,marginBottom:10,textAlign:"center"}}>╔══〔 👤 INFO AKUN 〕══╗</p>
+                {[["🆔 ID",regTgId],["👤 Nama",regName],["🔗 Username",regUsername],["🎭 Role",roleInput],["📧 Email",regEmail],["🚫 Status","PENDING ⏳"]].map(([k,v])=>(
+                  <div key={k} style={{display:"flex",gap:8,marginBottom:6}}>
+                    <span style={{color:C.muted,fontSize:12,minWidth:90}}>{k}</span>
+                    <span style={{color:C.text,fontSize:12}}>⁚  {v}</span>
+                  </div>
+                ))}
+                <p style={{color:C.accent,fontSize:11,marginTop:10,textAlign:"center"}}>╚═════════════════╝</p>
+              </div>
+              <div style={{background:"rgba(56,189,248,0.06)",border:`1px solid rgba(56,189,248,0.18)`,borderRadius:10,padding:"12px",marginBottom:16}}>
+                <p style={{color:C.accent,fontSize:12,marginBottom:4}}>🤖 Menunggu Konfirmasi Bot Telegram</p>
+                <p style={{color:C.muted,fontSize:11}}>Owner/admin akan menerima notifikasi via <span style={{color:C.accent}}>bot Telegram</span> dan melakukan persetujuan akun kamu.</p>
+              </div>
+              <button onClick={resetReg} style={{background:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:"#000",borderRadius:10,padding:"11px 28px",cursor:"pointer"}}>← Kembali ke Login</button>
+            </div>
+          </>}
+        </>}
+      </div>
+
+      <div style={{display:"flex",gap:12,marginTop:16,width:"100%",maxWidth:440}}>
+        {[["⚡","Deploy Cepat"],["🔒","Aman 100%"],["🤖","Via Bot TG"]].map(([ic,lb],i)=>(
+          <div key={i} style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 8px",textAlign:"center"}}>
+            <div style={{fontSize:18,marginBottom:5}}>{ic}</div>
+            <div style={{color:C.muted,fontSize:11}}>{lb}</div>
+          </div>
+        ))}
+      </div>
+      <p style={{color:C.border2,fontSize:11,marginTop:14}}>© 2026 {APP_NAME}. All Rights Reserved.</p>
+    </div>
+  );
+};
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+const Dashboard = ({ user, setUser, accounts, setAccounts, onLogout }) => {
+  useEffect(()=>injectFont(),[]);
+  const [page,        setPage]        = useState("panels");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [panels,      setPanels]      = useState([
+    {id:1,name:"Bot Music",  status:"active", expire:"2026-07-01",type:"Node.js",ram:"512MB",cpu:"20%"},
+    {id:2,name:"Bot WA Auto",status:"stopped",expire:"2026-06-15",type:"Python", ram:"256MB",cpu:"10%"},
+  ]);
+  const [notification,setNotification]= useState("");
+  const [time,        setTime]        = useState(formatTime());
+  useEffect(()=>{ const t=setInterval(()=>setTime(formatTime()),1000); return()=>clearInterval(t); },[]);
+  const notify = msg => { setNotification(msg); setTimeout(()=>setNotification(""),3000); };
+  const roleInfo = getRoleInfo(user.role);
+
+  const navItems = [
+    {id:"home",     icon:"⊞", label:"Dashboard"},
+    {id:"panels",   icon:"☰", label:"List Panel"},
+    {id:"profile",  icon:"◎", label:"Profil Saya"},
+    {id:"users",    icon:"◈", label:"Pengguna"},
+    {id:"approval", icon:"✦", label:"Approval Akun", badge:accounts.filter(a=>a.status==="pending").length},
+    {id:"chat",     icon:"◉", label:"Chat"},
+    {id:"activity", icon:"∿", label:"Aktivitas"},
+    {id:"rating",   icon:"☆", label:"Rating & Feedback"},
+  ];
+
+  return (
+    <div style={{minHeight:"100vh",background:C.bg,fontFamily:C.font,position:"relative"}}>
+      {sidebarOpen && <div onClick={()=>setSidebarOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:40}} />}
+
+      {/* SIDEBAR */}
+      <div style={{width:230,background:"#060c14",borderRight:`1px solid ${C.border}`,position:"fixed",top:0,left:sidebarOpen?0:-230,height:"100vh",zIndex:50,transition:"left 0.28s",display:"flex",flexDirection:"column"}}>
+        <div style={{padding:"16px",borderBottom:`1px solid ${C.border}`}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:42,height:42,borderRadius:"50%",background:avatarColor(user.name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:17}}>{user.avatar}</div>
+            <div>
+              <div style={{color:C.text,fontSize:13}}>{user.name}</div>
+              <span style={{background:roleInfo.bg,border:`1px solid ${roleInfo.color}30`,color:roleInfo.color,borderRadius:6,padding:"1px 8px",fontSize:10}}>{roleInfo.label}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{padding:"6px 8px",flex:1,overflowY:"auto"}}>
+          <p style={{color:C.muted2,fontSize:10,padding:"8px 8px 4px",textTransform:"uppercase",letterSpacing:1}}>Navigasi</p>
+          {navItems.map(item=>(
+            <button key={item.id} onClick={()=>{setPage(item.id);setSidebarOpen(false);}}
+              style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:"none",cursor:"pointer",marginBottom:2,background:page===item.id?C.accentDim:"transparent",color:page===item.id?C.accent:C.muted,fontSize:13,textAlign:"left"}}>
+              <span style={{fontSize:15,width:20,textAlign:"center"}}>{item.icon}</span>
+              <span style={{flex:1}}>{item.label}</span>
+              {item.badge>0 && <span style={{background:C.accent,color:"#000",borderRadius:"50%",width:18,height:18,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10}}>{item.badge}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div style={{margin:"10px",background:`linear-gradient(135deg,rgba(56,189,248,0.08),rgba(14,165,233,0.12))`,border:`1px solid ${C.accentBorder}`,borderRadius:12,padding:"12px"}}>
+          <p style={{color:C.accent,fontSize:12,marginBottom:3}}>✦ Upgrade Premium</p>
+          <p style={{color:C.muted,fontSize:11,marginBottom:8}}>Unlimited RAM, CPU & akses server private.</p>
+          <button onClick={()=>notify("🔗 Mengarahkan ke halaman upgrade...")} style={{width:"100%",background:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:"#000",borderRadius:8,padding:"7px",fontSize:12,cursor:"pointer"}}>✦ Lihat Detail</button>
+        </div>
+
+        <div style={{padding:"10px",borderTop:`1px solid ${C.border}`,display:"flex",gap:8,alignItems:"center"}}>
+          <button onClick={onLogout} style={{flex:1,display:"flex",alignItems:"center",gap:8,background:"transparent",border:"none",color:C.accent,cursor:"pointer",fontSize:13,padding:"8px"}}>
+            <span>⬡</span> Logout
+          </button>
+          <button style={{background:C.card2,border:`1px solid ${C.border2}`,color:C.muted,borderRadius:8,padding:"7px 10px",cursor:"pointer",fontSize:14}}>🌙</button>
+          <button style={{background:C.card2,border:`1px solid ${C.border2}`,color:C.accent,borderRadius:8,padding:"7px 10px",cursor:"pointer",fontSize:14}}>🎨</button>
+        </div>
+
+        <div style={{padding:"10px 14px",borderTop:`1px solid ${C.border}`,display:"flex",alignItems:"center",gap:10}}>
+          <div style={{background:`linear-gradient(135deg,${C.accent},${C.accent2})`,borderRadius:8,width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14}}>⚙️</div>
+          <div>
+            <div style={{color:C.muted,fontSize:11}}>{APP_NAME}</div>
+            <div style={{color:C.muted2,fontSize:10}}>{APP_VERSION} Stable</div>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={{display:"flex",flexDirection:"column",minHeight:"100vh"}}>
+        <div style={{background:"#060c14",borderBottom:`1px solid ${C.border}`,padding:"11px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:30}}>
+          <button onClick={()=>setSidebarOpen(!sidebarOpen)} style={{background:C.card2,border:`1px solid ${C.border2}`,color:C.text,borderRadius:8,padding:"7px 11px",cursor:"pointer",fontSize:16}}>☰</button>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{textAlign:"right"}}>
+              <div style={{color:C.muted,fontSize:11}}>{user.name}</div>
+              <div style={{background:roleInfo.bg,border:`1px solid ${roleInfo.color}30`,color:roleInfo.color,borderRadius:5,padding:"1px 7px",fontSize:10,display:"inline-block"}}>{roleInfo.label}</div>
+            </div>
+            <div style={{width:34,height:34,borderRadius:"50%",background:avatarColor(user.name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:14}}>{user.avatar}</div>
+          </div>
+        </div>
+
+        <LiveTicker />
+
+        <div style={{flex:1,padding:16,maxWidth:700,width:"100%"}}>
+          {page==="home"     && <HomePage     user={user} panels={panels} setPanels={setPanels} notify={notify} time={time} roleInfo={roleInfo} />}
+          {page==="panels"   && <PanelsPage   panels={panels} setPanels={setPanels} notify={notify} />}
+          {page==="profile"  && <ProfilePage  user={user} setUser={setUser} notify={notify} roleInfo={roleInfo} />}
+          {page==="users"    && <UsersPage    accounts={accounts} notify={notify} />}
+          {page==="approval" && <ApprovalPage accounts={accounts} setAccounts={setAccounts} notify={notify} />}
+          {page==="chat"     && <ChatPage     user={user} />}
+          {page==="activity" && <ActivityPage />}
+          {page==="rating"   && <RatingPage   notify={notify} />}
+        </div>
+        <p style={{color:C.muted2,fontSize:11,textAlign:"center",padding:"10px"}}>© 2026 {APP_NAME}. All Rights Reserved.</p>
+      </div>
+
+      {notification && (
+        <div style={{position:"fixed",bottom:24,left:"50%",transform:"translateX(-50%)",background:C.card,border:`1px solid ${C.border2}`,borderRadius:12,padding:"11px 20px",color:C.text,fontSize:13,zIndex:200,boxShadow:"0 4px 24px rgba(0,0,0,0.8)",whiteSpace:"nowrap"}}>
+          {notification}
+        </div>
+      )}
+      <div style={{position:"fixed",bottom:24,right:20,background:`linear-gradient(135deg,${C.accent},${C.accent2})`,borderRadius:"50%",width:50,height:50,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,cursor:"pointer",boxShadow:`0 4px 16px rgba(56,189,248,0.4)`,zIndex:35}}>💬</div>
+    </div>
+  );
+};
+
+const Card = ({children,style={},border}) => (
+  <div style={{background:C.card,border:`1px solid ${border||C.border}`,borderRadius:14,padding:16,...style}}>{children}</div>
+);
+
+// ============================================================
+// HOME PAGE
+// ============================================================
+const HomePage = ({ user, panels, setPanels, notify, time, roleInfo }) => {
+  const [form,setForm]           = useState({name:"",ram:"1GB",cpu:"40%",type:"Node.js"});
+  const [deploying,setDeploying] = useState(false);
+
+  const deploy = () => {
+    if (!form.name) { notify("❌ Nama server wajib diisi!"); return; }
+    setDeploying(true);
+    setTimeout(()=>{
+      setPanels(prev=>[...prev,{id:Date.now(),name:form.name,status:"active",expire:"2026-09-01",type:form.type,ram:form.ram,cpu:form.cpu}]);
+      setForm({name:"",ram:"1GB",cpu:"40%",type:"Node.js"});
+      setDeploying(false);
+      notify("✅ Server berhasil di-deploy!");
+    },1800);
+  };
+
+  return (
+    <div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
+        {[
+          {icon:"⬛",label:"Server Tersedia",value:"1",sub:"Online",color:C.accent},
+          {icon:"⬛",label:"Panel Anda",value:String(panels.length),color:C.accent},
+          {icon:"◈",label:"Role",value:roleInfo.icon,big:true,color:roleInfo.color},
+          {icon:"⬡",label:"Kuota",value:`${user.usedQuota}/${user.quota}`,big:true,color:C.accent},
+        ].map((s,i)=>(
+          <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,padding:16,textAlign:"center"}}>
+            <div style={{color:s.color,fontSize:22,marginBottom:8}}>{s.icon}</div>
+            <div style={{color:C.text,fontSize:s.big?22:20,marginBottom:2}}>{s.value}</div>
+            <div style={{color:C.muted,fontSize:11}}>{s.label}</div>
+            {s.sub&&<div style={{color:"#4ade80",fontSize:10,marginTop:3}}>● {s.sub}</div>}
+          </div>
+        ))}
+      </div>
+
+      <Card style={{marginBottom:14}}>
+        <p style={{color:C.accent,fontSize:12,textAlign:"center",marginBottom:12}}>╔══〔 👤 INFO AKUN 〕══╗</p>
+        {[
+          ["🆔 ID",      user.tgId||"-"],
+          ["👤 Nama",    user.name],
+          ["🔗 Username",user.username||"-"],
+          ["🎭 Role",    roleInfo.label],
+          ["🚫 Status",  "AKTIF 🟢"],
+          ["💸 Saldo",   `Rp ${(user.saldo||0).toLocaleString("id-ID")}`],
+          ["🛒 Belanja", `Rp ${(user.belanja||0).toLocaleString("id-ID")}`],
+          ["📅 Tanggal", formatDate()],
+          ["🕐 Jam",     time+" WIB"],
+        ].map(([k,v])=>(
+          <div key={k} style={{display:"flex",gap:8,marginBottom:5}}>
+            <span style={{color:C.muted,fontSize:12,minWidth:90}}>{k}</span>
+            <span style={{color:C.text,fontSize:12}}>⁚  {v}</span>
+          </div>
+        ))}
+        <p style={{color:C.accent,fontSize:12,textAlign:"center",marginTop:10}}>╚═════════════════╝</p>
+      </Card>
+
+      <Card style={{marginBottom:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <span style={{color:C.text,fontSize:13}}>⬛ Server Status</span>
+          <span style={{color:C.muted,fontSize:11}}>1/1 online 🔄</span>
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"rgba(74,222,128,0.06)",border:"1px solid rgba(74,222,128,0.15)",borderRadius:10,padding:"10px 14px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{width:8,height:8,borderRadius:"50%",background:"#4ade80"}} />
+            <span style={{color:C.text,fontSize:12}}>{SERVER.name}</span>
+          </div>
+          <span style={{color:C.muted,fontSize:11}}>{SERVER.panels} panel  {SERVER.users} user</span>
+        </div>
+        <p style={{color:C.muted2,fontSize:10,textAlign:"center",marginTop:8}}>Update: {time} • Auto refresh 30s</p>
+      </Card>
+
+      <Card border={C.accentBorder}>
+        <h3 style={{color:C.text,fontSize:18,textAlign:"center",marginBottom:4}}>Buat Server Baru</h3>
+        <p style={{color:C.muted,fontSize:12,textAlign:"center",marginBottom:18}}>Konfigurasikan spesifikasi server bot Anda.</p>
+
+        <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>Nama Server / User</label>
+        <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"12px 14px",marginBottom:12}}>
+          <span style={{color:C.muted,fontFamily:"monospace"}}>&gt;_</span>
+          <input placeholder="Contoh: Jhonaley" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}
+            style={{background:"transparent",border:"none",outline:"none",color:C.text,fontSize:14,flex:1}} />
+        </div>
+
+        <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>Lokasi Server</label>
+        <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"12px 14px",marginBottom:12}}>
+          <span style={{color:C.muted}}>🌐</span>
+          <span style={{color:C.muted,fontSize:14,flex:1}}>{SERVER.name}</span>
+          <span style={{background:"rgba(74,222,128,0.12)",color:"#4ade80",borderRadius:6,padding:"2px 8px",fontSize:10}}>● Online</span>
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+          {[{label:"RAM",key:"ram",opts:RAM_OPTIONS},{label:"CPU (%)",key:"cpu",opts:CPU_OPTIONS}].map(f=>(
+            <div key={f.key}>
+              <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>{f.label}</label>
+              <div style={{background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"11px 12px"}}>
+                <select value={form[f.key]} onChange={e=>setForm({...form,[f.key]:e.target.value})} style={{width:"100%",background:"transparent",border:"none",outline:"none",color:C.text,fontSize:13}}>
+                  {f.opts.map(o=><option key={o} value={o} style={{background:C.card2}}>{o}</option>)}
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>Tipe Panel</label>
+        <div style={{background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"11px 12px",marginBottom:18}}>
+          <select value={form.type} onChange={e=>setForm({...form,type:e.target.value})} style={{width:"100%",background:"transparent",border:"none",outline:"none",color:C.text,fontSize:13}}>
+            {TYPE_OPTIONS.map(t=><option key={t} value={t} style={{background:C.card2}}>{t}</option>)}
+          </select>
+        </div>
+
+        <button onClick={deploy} disabled={deploying}
+          style={{width:"100%",background:deploying?C.card2:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:deploying?C.muted:"#000",borderRadius:12,padding:"14px",fontSize:15,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+          {deploying?"⏳ Men-deploy...":"⚡ Deploy Server Sekarang"}
+        </button>
+      </Card>
+    </div>
+  );
+};
+
+// ============================================================
+// LIST PANEL
+// ============================================================
+const PanelsPage = ({ panels, setPanels, notify }) => {
+  const toggle = id => { setPanels(panels.map(p=>p.id===id?{...p,status:p.status==="active"?"stopped":"active"}:p)); notify("🔄 Status diubah!"); };
+  const del    = id => { setPanels(panels.filter(p=>p.id!==id)); notify("🗑️ Panel dihapus!"); };
+  return (
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <h2 style={{color:C.text,fontSize:17}}>☰ List Panel</h2>
+        <span style={{color:C.muted,fontSize:12}}>{panels.length} panel</span>
+      </div>
+      {panels.length===0
+        ? <Card style={{textAlign:"center",padding:40}}><div style={{fontSize:40,marginBottom:12}}>🤖</div><p style={{color:C.muted}}>Belum ada panel. Deploy dari Dashboard!</p></Card>
+        : panels.map(p=>(
+          <Card key={p.id} style={{marginBottom:10}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:7,flexWrap:"wrap"}}>
+                  <span style={{color:C.text,fontSize:14}}>{p.name}</span>
+                  <span style={{background:p.status==="active"?"rgba(74,222,128,0.12)":"rgba(56,189,248,0.08)",color:p.status==="active"?"#4ade80":C.muted,borderRadius:6,padding:"2px 8px",fontSize:10}}>{p.status==="active"?"● AKTIF":"■ MATI"}</span>
+                </div>
+                <div style={{display:"flex",flexWrap:"wrap",gap:10}}>
+                  {[["💻",p.type],["🧠",p.ram],["⚙️",p.cpu],["📅",`Exp: ${p.expire}`]].map(([ic,val])=>(
+                    <span key={val} style={{color:C.muted,fontSize:11}}>{ic} {val}</span>
+                  ))}
+                </div>
+              </div>
+              <div style={{display:"flex",gap:6,marginLeft:10}}>
+                <button onClick={()=>toggle(p.id)} style={{background:p.status==="active"?"rgba(251,191,36,0.1)":"rgba(74,222,128,0.1)",border:"none",color:p.status==="active"?"#fbbf24":"#4ade80",borderRadius:8,padding:"7px 10px",cursor:"pointer",fontSize:13}}>{p.status==="active"?"⏸":"▶"}</button>
+                <button onClick={()=>del(p.id)} style={{background:C.accentDim,border:"none",color:C.accent,borderRadius:8,padding:"7px 10px",cursor:"pointer",fontSize:13}}>🗑️</button>
+              </div>
+            </div>
+          </Card>
+        ))
+      }
+    </div>
+  );
+};
+
+// ============================================================
+// APPROVAL PAGE
+// ============================================================
+const ApprovalPage = ({ accounts, setAccounts, notify }) => {
+  const pending  = accounts.filter(a=>a.status==="pending");
+  const approved = accounts.filter(a=>a.status==="active");
+  const rejected = accounts.filter(a=>a.status==="rejected");
+  const approve = id => { setAccounts(prev=>prev.map(a=>a.id===id?{...a,status:"active"}:a)); notify("✅ Akun disetujui!"); };
+  const reject  = id => { setAccounts(prev=>prev.map(a=>a.id===id?{...a,status:"rejected"}:a)); notify("❌ Akun ditolak!"); };
+
+  const UserCard = ({acc,actions}) => {
+    const ri = getRoleInfo(acc.role);
+    return (
+      <Card style={{marginBottom:10}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+          <div style={{width:38,height:38,borderRadius:"50%",background:avatarColor(acc.name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:15,flexShrink:0}}>{acc.avatar}</div>
+          <div style={{flex:1}}>
+            <div style={{color:C.text,fontSize:13}}>{acc.name}</div>
+            <div style={{color:C.muted,fontSize:11}}>{acc.email}</div>
+          </div>
+          <span style={{background:ri.bg,border:`1px solid ${ri.color}30`,color:ri.color,borderRadius:6,padding:"2px 8px",fontSize:10}}>{ri.label}</span>
+        </div>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:actions?10:0}}>
+          {[["🆔",acc.tgId||"-"],["🔗",acc.username||"-"]].map(([ic,v])=>(
+            <span key={ic} style={{color:C.muted,fontSize:11}}>{ic} {v}</span>
+          ))}
+        </div>
+        {actions && (
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>approve(acc.id)} style={{flex:1,background:"rgba(74,222,128,0.1)",border:"1px solid rgba(74,222,128,0.3)",color:"#4ade80",borderRadius:8,padding:"8px",fontSize:12,cursor:"pointer"}}>✅ Approve</button>
+            <button onClick={()=>reject(acc.id)} style={{flex:1,background:C.accentDim,border:`1px solid ${C.accentBorder}`,color:C.accent,borderRadius:8,padding:"8px",fontSize:12,cursor:"pointer"}}>❌ Tolak</button>
+          </div>
+        )}
+        {!actions && (
+          <span style={{background:acc.status==="active"?"rgba(74,222,128,0.1)":C.accentDim,color:acc.status==="active"?"#4ade80":C.accent,borderRadius:6,padding:"3px 10px",fontSize:11}}>{acc.status==="active"?"● Aktif":"● Ditolak"}</span>
+        )}
+      </Card>
+    );
+  };
+
+  return (
+    <div>
+      <h2 style={{color:C.text,fontSize:17,marginBottom:4}}>✦ Approval Akun</h2>
+      <p style={{color:C.muted,fontSize:12,marginBottom:16}}>Kelola permintaan registrasi akun baru</p>
+      <Card style={{marginBottom:16,background:"rgba(56,189,248,0.04)",border:`1px solid ${C.accentBorder}`}}>
+        <p style={{color:C.accent,fontSize:12,marginBottom:4}}>🤖 Notif via Bot Telegram</p>
+        <p style={{color:C.muted,fontSize:11}}>Setiap ada pendaftar baru, owner & admin menerima notifikasi via <span style={{color:C.accent}}>bot Telegram</span> (bot token + owner ID). Approve/tolak bisa dari sini atau dari bot.</p>
+      </Card>
+      <div style={{marginBottom:20}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+          <span style={{color:"#fbbf24",fontSize:13}}>⏳ Menunggu Approval</span>
+          {pending.length>0 && <span style={{background:"#fbbf24",color:"#000",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11}}>{pending.length}</span>}
+        </div>
+        {pending.length===0
+          ? <Card style={{textAlign:"center",padding:24}}><p style={{color:C.muted,fontSize:13}}>Tidak ada permintaan pending</p></Card>
+          : pending.map(a=><UserCard key={a.id} acc={a} actions />)
+        }
+      </div>
+      <div style={{marginBottom:20}}>
+        <p style={{color:"#4ade80",fontSize:13,marginBottom:10}}>✅ Sudah Disetujui ({approved.length})</p>
+        {approved.map(a=><UserCard key={a.id} acc={a} />)}
+      </div>
+      {rejected.length>0 && (
+        <div>
+          <p style={{color:C.accent,fontSize:13,marginBottom:10}}>❌ Ditolak ({rejected.length})</p>
+          {rejected.map(a=><UserCard key={a.id} acc={a} />)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================
+// PROFIL
+// ============================================================
+const ProfilePage = ({ user, setUser, notify, roleInfo }) => {
+  const [name,setName]=useState(user.name);
+  const [email,setEmail]=useState(user.email);
+  const [oldPass,setOldPass]=useState("");
+  const [newPass,setNewPass]=useState("");
+  const Inp=({icon,type,val,set,ph})=>(
+    <div style={{display:"flex",alignItems:"center",gap:10,background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"11px 14px"}}>
+      <span style={{color:C.muted}}>{icon}</span>
+      <input type={type||"text"} placeholder={ph} value={val} onChange={e=>set(e.target.value)} style={{background:"transparent",border:"none",outline:"none",color:C.text,fontSize:14,flex:1}} />
+    </div>
+  );
+  return (
+    <div>
+      <h2 style={{color:C.text,fontSize:17,marginBottom:14}}>◎ Profil Saya</h2>
+      <div style={{display:"flex",justifyContent:"center",marginBottom:16}}>
+        <div style={{position:"relative"}}>
+          <div style={{width:70,height:70,borderRadius:"50%",background:avatarColor(user.name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:30,border:`3px solid ${roleInfo.color}`}}>{user.avatar}</div>
+          <span style={{position:"absolute",bottom:0,right:0,background:roleInfo.bg,border:`1px solid ${roleInfo.color}`,borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:roleInfo.color}}>{roleInfo.icon}</span>
+        </div>
+      </div>
+      <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{color:C.text,fontSize:15}}>{user.name}</div>
+        <span style={{background:roleInfo.bg,border:`1px solid ${roleInfo.color}30`,color:roleInfo.color,borderRadius:6,padding:"2px 10px",fontSize:11}}>{roleInfo.label}</span>
+      </div>
+      <Card style={{marginBottom:12}}>
+        <p style={{color:C.accent,fontSize:13,marginBottom:12}}>📝 Edit Profil</p>
+        {[{label:"Nama",val:name,set:setName,icon:"👤"},{label:"Email",val:email,set:setEmail,icon:"✉"}].map(f=>(
+          <div key={f.label} style={{marginBottom:12}}>
+            <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>{f.label}</label>
+            <Inp icon={f.icon} val={f.val} set={f.set} />
+          </div>
+        ))}
+        <button onClick={()=>{setUser({...user,name,email,avatar:name[0].toUpperCase()});notify("✅ Profil tersimpan!");}} style={{background:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:"#000",borderRadius:10,padding:"10px 20px",cursor:"pointer",fontSize:13}}>💾 Simpan</button>
+      </Card>
+      <Card>
+        <p style={{color:C.accent,fontSize:13,marginBottom:12}}>🔐 Ganti Password</p>
+        {[{label:"Password Lama",val:oldPass,set:setOldPass},{label:"Password Baru",val:newPass,set:setNewPass}].map(f=>(
+          <div key={f.label} style={{marginBottom:12}}>
+            <label style={{color:C.muted,fontSize:12,display:"block",marginBottom:5}}>{f.label}</label>
+            <Inp icon="🔒" type="password" val={f.val} set={f.set} ph="••••••••" />
+          </div>
+        ))}
+        <button onClick={()=>{if(!oldPass||!newPass){notify("❌ Isi semua field!");return;}if(oldPass!==user.password){notify("❌ Password lama salah!");return;}setUser({...user,password:newPass});setOldPass("");setNewPass("");notify("🔐 Password berhasil diubah!");}} style={{background:C.card2,border:`1px solid ${C.border2}`,color:C.muted,borderRadius:10,padding:"10px 20px",cursor:"pointer",fontSize:13}}>🔑 Ganti Password</button>
+      </Card>
+    </div>
+  );
+};
+
+// ============================================================
+// PENGGUNA
+// ============================================================
+const UsersPage = ({ accounts }) => (
+  <div>
+    <h2 style={{color:C.text,fontSize:17,marginBottom:14}}>◈ Pengguna ({accounts.filter(a=>a.status==="active").length})</h2>
+    {accounts.filter(a=>a.status==="active").map((u,i)=>{
+      const ri=getRoleInfo(u.role);
+      return (
+        <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,padding:14,marginBottom:10,display:"flex",alignItems:"center",gap:12}}>
+          <div style={{width:38,height:38,borderRadius:"50%",background:avatarColor(u.name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:15,flexShrink:0}}>{u.avatar}</div>
+          <div style={{flex:1}}>
+            <div style={{color:C.text,fontSize:13}}>{u.name}</div>
+            <div style={{color:C.muted,fontSize:11}}>{u.email} · {u.tgId||"-"}</div>
+          </div>
+          <span style={{background:ri.bg,border:`1px solid ${ri.color}30`,color:ri.color,borderRadius:6,padding:"2px 8px",fontSize:10}}>{ri.label}</span>
+        </div>
+      );
+    })}
+  </div>
+);
+
+// ============================================================
+// CHAT
+// ============================================================
+const ChatPage = ({ user }) => {
+  const [msgs,setMsgs]=useState([
+    {from:"Admin",text:"Halo! Ada yang bisa dibantu?",time:"08.00",self:false},
+    {from:"System",text:`Selamat datang di support ${APP_NAME}!`,time:"08.01",self:false},
+  ]);
+  const [input,setInput]=useState("");
+  const endRef=useRef(null);
+  useEffect(()=>{endRef.current?.scrollIntoView({behavior:"smooth"});},[msgs]);
+  const send=()=>{
+    if(!input.trim())return;
+    setMsgs(prev=>[...prev,{from:user.name,text:input,time:formatTime().slice(0,5),self:true}]);
+    setInput("");
+    setTimeout(()=>setMsgs(prev=>[...prev,{from:"Admin",text:"Pesan diterima! Kami akan segera merespons.",time:formatTime().slice(0,5),self:false}]),1000);
+  };
+  return (
+    <div style={{display:"flex",flexDirection:"column",height:"60vh"}}>
+      <h2 style={{color:C.text,fontSize:17,marginBottom:12}}>◉ Chat Support</h2>
+      <div style={{flex:1,overflowY:"auto",background:C.bg,borderRadius:14,padding:14,marginBottom:10,border:`1px solid ${C.border}`}}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{display:"flex",justifyContent:m.self?"flex-end":"flex-start",marginBottom:10}}>
+            <div style={{maxWidth:"75%",background:m.self?`linear-gradient(90deg,${C.accent},${C.accent2})`:C.card2,borderRadius:m.self?"14px 14px 4px 14px":"14px 14px 14px 4px",padding:"9px 13px"}}>
+              {!m.self&&<div style={{color:C.accent,fontSize:10,marginBottom:3}}>{m.from}</div>}
+              <div style={{color:m.self?"#000":C.text,fontSize:13}}>{m.text}</div>
+              <div style={{color:m.self?"rgba(0,0,0,0.4)":C.muted2,fontSize:10,marginTop:3,textAlign:"right"}}>{m.time}</div>
+            </div>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      <div style={{display:"flex",gap:8}}>
+        <div style={{flex:1,background:C.card,border:`1px solid ${C.border2}`,borderRadius:12,padding:"11px 14px",display:"flex"}}>
+          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Ketik pesan..." style={{background:"transparent",border:"none",outline:"none",color:C.text,fontSize:14,flex:1}} />
+        </div>
+        <button onClick={send} style={{background:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:"#000",borderRadius:12,padding:"11px 16px",cursor:"pointer"}}>→</button>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================
+// AKTIVITAS
+// ============================================================
+const ActivityPage = () => {
+  const logs=[
+    {icon:"✅",text:"Panel 'Bot Music' berhasil di-deploy",time:"05.00.08",color:"#4ade80"},
+    {icon:"🔄",text:"Server restart otomatis",time:"04.55.12",color:C.accent},
+    {icon:"✦",text:"Akun baru di-approve via bot Telegram",time:"04.30.00",color:"#fbbf24"},
+    {icon:"🔐",text:"Login berhasil",time:"04.00.00",color:C.accent},
+    {icon:"📝",text:"Profil diperbarui",time:"03.45.20",color:"#a78bfa"},
+    {icon:"💳",text:"Kuota direset (awal bulan)",time:"00.00.01",color:"#4ade80"},
+  ];
+  return (
+    <div>
+      <h2 style={{color:C.text,fontSize:17,marginBottom:14}}>∿ Aktivitas</h2>
+      {logs.map((l,i)=>(
+        <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 14px",marginBottom:8,display:"flex",alignItems:"center",gap:12}}>
+          <span style={{fontSize:18,width:28,textAlign:"center"}}>{l.icon}</span>
+          <div style={{flex:1}}>
+            <div style={{color:C.text,fontSize:13}}>{l.text}</div>
+            <div style={{color:C.muted,fontSize:10,marginTop:3}}>Hari ini · {l.time}</div>
+          </div>
+          <div style={{width:8,height:8,borderRadius:"50%",background:l.color,flexShrink:0}} />
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ============================================================
+// RATING
+// ============================================================
+const RatingPage = ({ notify }) => {
+  const [stars,setStars]=useState(0);
+  const [hover,setHover]=useState(0);
+  const [text,setText]=useState("");
+  const [sent,setSent]=useState(false);
+  return (
+    <div>
+      <h2 style={{color:C.text,fontSize:17,marginBottom:14}}>☆ Rating & Feedback</h2>
+      <Card style={{textAlign:"center"}}>
+        {sent ? (
+          <><div style={{fontSize:52,marginBottom:12}}>🎉</div><p style={{color:"#4ade80",fontSize:16}}>Feedback terkirim!</p><p style={{color:C.muted,fontSize:12,marginTop:6}}>Terima kasih sudah membantu kami berkembang.</p></>
+        ) : (
+          <>
+            <p style={{color:C.muted,fontSize:14,marginBottom:14}}>Bagaimana pengalamanmu dengan {APP_NAME}?</p>
+            <div style={{display:"flex",justifyContent:"center",gap:8,marginBottom:18}}>
+              {[1,2,3,4,5].map(s=>(
+                <button key={s} onMouseEnter={()=>setHover(s)} onMouseLeave={()=>setHover(0)} onClick={()=>setStars(s)}
+                  style={{background:"none",border:"none",cursor:"pointer",fontSize:32,color:(hover||stars)>=s?"#fbbf24":C.muted2,transition:"all 0.15s"}}>★</button>
+              ))}
+            </div>
+            <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Ceritakan pengalamanmu... (opsional)" rows={4}
+              style={{width:"100%",background:C.card2,border:`1px solid ${C.border2}`,borderRadius:10,padding:"12px",color:C.text,fontSize:13,resize:"vertical",outline:"none",boxSizing:"border-box",marginBottom:12}} />
+            <button onClick={()=>{if(!stars){notify("❌ Pilih bintang dulu!");return;}setSent(true);notify("⭐ Terima kasih!");}} style={{background:`linear-gradient(90deg,${C.accent},${C.accent2})`,border:"none",color:"#000",borderRadius:10,padding:"11px 28px",cursor:"pointer"}}>⭐ Kirim Feedback</button>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+};
+
+// ============================================================
+// ROOT
+// ============================================================
+const initialAccounts = [
+  { id:1, email:"owner@vndaa.net", password:"owner123", name:"ׁׅ᥎ׁη∂αα", role:"owner", tgId:"8884293612", username:"@ibuluwww", quota:999, usedQuota:0, avatar:"V", status:"active", saldo:0, belanja:0, joinDate:"Kamis, 28 Mei 2026" },
+  { id:2, email:"admin@vndaa.net", password:"admin123", name:"Admin", role:"admin", tgId:"111222333", username:"@adminvndaa", quota:50, usedQuota:2, avatar:"A", status:"active", saldo:0, belanja:0 },
+];
+
+function App() {
+  const [accounts,setAccounts]=useState(initialAccounts);
+  const [user,setUser]=useState(null);
+  if (!user) return <LoginPage accounts={accounts} setAccounts={setAccounts} onLogin={setUser} />;
+  return <Dashboard user={user} setUser={setUser} accounts={accounts} setAccounts={setAccounts} onLogout={()=>setUser(null)} />;
+}
+
+
+    // Mount app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
